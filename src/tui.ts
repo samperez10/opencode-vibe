@@ -5,9 +5,10 @@
 // not miss — the runtime is missing or too old, here is the command — is shown here,
 // where a TUI plugin does have `ui.toast.show`.
 
+import { fileURLToPath } from "node:url"
 import type { Plugin } from "@opencode/plugin/tui"
 import { PLUGIN_ID } from "./config.ts"
-import { resolveRuntime } from "./runtime/locate.ts"
+import { canonicalPath, resolveRuntime } from "./runtime/locate.ts"
 
 export interface StartupToast {
   readonly title: string
@@ -44,7 +45,15 @@ export async function startupToast(
 const plugin: Plugin.Definition = {
   id: PLUGIN_ID,
   setup: async ({ ui, options }) => {
-    const toast = await startupToast(options)
+    // OpenCode's TUI can start without the provider's options. On Termux,
+    // use the launcher installed beside this checkout if no path was exported.
+    const localRuntime = process.env.PREFIX && !process.env.VIBE_ACP_PATH
+      ? canonicalPath(fileURLToPath(new URL("../.termux-runtime/3.2.1/vibe-acp", import.meta.url)))
+      : undefined
+    const toast = await startupToast(
+      options,
+      localRuntime ? { env: { ...process.env, VIBE_ACP_PATH: localRuntime } } : {},
+    )
     if (toast !== undefined) ui.toast.show({ variant: "error", duration: 20_000, ...toast })
   },
 }

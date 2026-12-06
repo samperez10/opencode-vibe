@@ -20,3 +20,6 @@ pkgcheck/
 # Internal working docs: plans, research notes and live-run evidence stay local
 docs/research/
 docs/superpowers/
+
+# Local Termux runtime installations
+/.termux-runtime/

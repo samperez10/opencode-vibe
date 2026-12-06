@@ -398,10 +398,10 @@ export default Plugin.define({
         )
         yield* ctx.provider.reload()
       }).pipe(Effect.catchCause(() => Effect.void))
-      // Only a missing or stale cache is refreshed; a fresh one is served as is. The spare
-      // starts after that fiber finishes rather than beside it: discovery boots a runtime of
-      // its own, and two Python cold starts at once only make each other slower (§3.1).
-      if (!cached || Date.now() - cached.fetched > CATALOG_TTL_MS) {
+      // Refresh a catalog saved before sign-in when explicitly requested. Existing
+      // models stay available while discovery runs. The spare starts after discovery
+      // so the two runtime cold starts do not compete (ARCHITECTURE §3.1).
+      if (env.VIBE_AGENT_REFRESH_MODELS === "1" || !cached || Date.now() - cached.fetched > CATALOG_TTL_MS) {
         yield* Effect.forkScoped(warmAfterRefresh(refresh, warm))
       } else {
         warm()
